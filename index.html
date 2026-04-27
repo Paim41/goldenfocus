@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Golden Focus – Premium Study Timer. Pomodoro, Deep Focus, Stopwatch and custom timers with stunning gold & crimson visuals.">
+<meta name="theme-color" content="#0A0A0A">
+<title>Golden Focus – Premium Study Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #FFD700;
+  --gold-light: #FFE85C;
+  --gold-dim: #B8960C;
+  --crimson: #8B0000;
+  --crimson-bright: #C41230;
+  --dark: #0A0A0A;
+  --dark-2: #111111;
+  --dark-3: #1A1208;
+  --glass: rgba(255,215,0,0.04);
+  --glass-border: rgba(255,215,0,0.15);
+  --text-primary: #F5E6C8;
+  --text-dim: rgba(245,230,200,0.5);
+  --glow-gold: 0 0 20px rgba(255,215,0,0.4), 0 0 60px rgba(255,215,0,0.15);
+  --glow-crimson: 0 0 20px rgba(139,0,0,0.5), 0 0 60px rgba(196,18,48,0.2);
+  --radius: 16px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; overflow-x: hidden; }
+
+body {
+  background: var(--dark);
+  color: var(--text-primary);
+  font-family: 'Rajdhani', sans-serif;
+  font-weight: 400;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ─── CUSTOM CURSOR ───────────────────────────── */
+#cursor {
+  width: 12px; height: 12px;
+  background: var(--gold);
+  border-radius: 50%;
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+  box-shadow: var(--glow-gold);
+}
+#cursor-ring {
+  width: 36px; height: 36px;
+  border: 1.5px solid rgba(255,215,0,0.5);
+  border-radius: 50%;
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: transform 0.15s ease-out, width 0.3s, height 0.3s;
+}
+body:has(button:hover) #cursor { width: 20px; height: 20px; background: var(--crimson-bright); }
+
+/* ─── LOADING SCREEN ───────────────────────────── */
+#loading {
+  position: fixed; inset: 0;
+  background: var(--dark);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s ease, visibility 0.8s;
+}
+#loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.load-hourglass {
+  width: 80px; height: 80px;
+  animation: loadSpin 2s linear infinite;
+  filter: drop-shadow(0 0 20px var(--gold));
+}
+@keyframes loadSpin {
+  0%,100% { transform: rotate(0deg); }
+  50% { transform: rotate(180deg); }
+}
+.load-title {
+  font-family: 'Cinzel', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), var(--crimson-bright), var(--gold));
+  background-size: 200%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 2s infinite;
+  margin-top: 24px;
+  letter-spacing: 4px;
+}
+.load-bar {
+  width: 200px; height: 2px;
+  background: rgba(255,215,0,0.2);
+  border-radius: 2px;
+  margin-top: 24px;
+  overflow: hidden;
+}
+.load-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--crimson), var(--gold));
+  border-radius: 2px;
+  animation: loadFill 2.5s ease forwards;
+}
+@keyframes loadFill { from { width: 0; } to { width: 100%; } }
+@keyframes shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ─── CANVAS BG ───────────────────────────────── */
+#bgCanvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ─── APP SHELL ───────────────────────────────── */
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── HEADER ──────────────────────────────────── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(10,10,10,0.9) 0%, transparent 100%);
+  backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-icon { width: 36px; height: 36px; filter: drop-shadow(0 0 8px var(--gold)); }
+.logo-text {
+  font-family: 'Cinzel', serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), var(--gold-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 2px;
+}
+.logo-sub {
+  font-size: 0.65rem;
+  letter-spacing: 4px;
+  color: var(--text-dim);
+  font-weight: 300;
+  text-transform: uppercase;
+}
+nav {
+  display: flex;
+  gap: 8px;
+}
+.nav-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  border-radius: 8px;
+  cursor: none;
+  transition: all 0.3s;
+}
+.nav-btn:hover, .nav-btn.active {
+  color: var(--gold);
+  border-color: var(--glass-border);
+  background: var(--glass);
+  box-shadow: var(--glow-gold);
+}
+.header-actions { display: flex; gap: 10px; align-items: center; }
+.icon-btn {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  display: flex; align-items: center; justify-content: center;
+  cursor: none;
+  transition: all 0.3s;
+  color: var(--text-dim);
+}
+.icon-btn:hover { color: var(--gold); box-shadow: var(--glow-gold); border-color: rgba(255,215,0,0.3); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* ─── MAIN CONTENT ────────────────────────────── */
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  grid-template-rows: auto auto;
+  gap: 24px;
+  padding: 32px 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ─── GLASS CARD ──────────────────────────────── */
+.card {
+  background: linear-gradient(135deg, rgba(26,18,8,0.7) 0%, rgba(10,10,10,0.8) 100%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(20px);
+  padding: 28px;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  opacity: 0.6;
+}
+.card:hover {
+  border-color: rgba(255,215,0,0.25);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 30px rgba(255,215,0,0.06);
+}
+.card-title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title svg { width: 16px; height: 16px; color: var(--gold); }
+
+/* ─── TIMER SECTION ───────────────────────────── */
+#timer-section {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Mode tabs */
+.mode-tabs {
+  display: flex;
+  gap: 6px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 5px;
+  width: 100%;
+  max-width: 600px;
+}
+.mode-tab {
+  flex: 1;
+  padding: 10px 8px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+.mode-tab.active {
+  background: linear-gradient(135deg, var(--crimson), #4A0000);
+  color: var(--gold);
+  box-shadow: var(--glow-crimson);
+}
+
+/* Timer face */
+.timer-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 500px;
+}
+.timer-ring-wrap {
+  position: relative;
+  width: 320px; height: 320px;
+}
+.timer-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer-bg-ring {
+  fill: none;
+  stroke: rgba(255,215,0,0.08);
+  stroke-width: 6;
+}
+.timer-progress-ring {
+  fill: none;
+  stroke: url(#ringGradient);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+  filter: drop-shadow(0 0 8px var(--gold));
+}
+.timer-deco-ring {
+  fill: none;
+  stroke: rgba(139,0,0,0.3);
+  stroke-width: 1;
+  stroke-dasharray: 4 8;
+}
+.timer-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.timer-digits {
+  font-family: 'Cinzel', serif;
+  font-size: 4.5rem;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  letter-spacing: -2px;
+  text-shadow: none;
+  filter: drop-shadow(0 0 20px rgba(255,215,0,0.4));
+}
+.timer-mode-label {
+  font-size: 0.65rem;
+  letter-spacing: 4px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.timer-session-badge {
+  font-size: 0.7rem;
+  color: var(--crimson-bright);
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+/* Hourglass */
+.hourglass-wrap {
+  position: absolute;
+  right: -20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 50px;
+  opacity: 0.6;
+}
+
+/* Controls */
+.timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ctrl-btn {
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  display: flex; align-items: center; justify-content: center;
+  cursor: none;
+  transition: all 0.3s;
+  color: var(--text-primary);
+  position: relative;
+  overflow: hidden;
+}
+.ctrl-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255,215,0,0.2) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.ctrl-btn:hover::after { opacity: 1; }
+.ctrl-btn.sm { width: 44px; height: 44px; }
+.ctrl-btn.lg {
+  width: 70px; height: 70px;
+  background: linear-gradient(135deg, var(--crimson), #5A0000);
+  border-color: rgba(255,215,0,0.3);
+  box-shadow: var(--glow-crimson);
+  color: var(--gold);
+}
+.ctrl-btn.lg:hover { transform: scale(1.08); box-shadow: 0 0 30px rgba(139,0,0,0.7), 0 0 60px rgba(196,18,48,0.3); }
+.ctrl-btn.sm:hover { border-color: rgba(255,215,0,0.3); color: var(--gold); }
+.ctrl-btn svg { width: 20px; height: 20px; }
+.ctrl-btn.lg svg { width: 28px; height: 28px; }
+
+/* Session dots */
+.session-dots {
+  display: flex; gap: 8px; align-items: center;
+}
+.session-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255,215,0,0.15);
+  border: 1px solid rgba(255,215,0,0.2);
+  transition: all 0.3s;
+}
+.session-dot.done {
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+.session-dot.active {
+  background: var(--crimson-bright);
+  box-shadow: 0 0 8px var(--crimson-bright);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+
+/* Custom timer inputs */
+.custom-inputs {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+.custom-input-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.custom-input-group label {
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+.time-input {
+  width: 70px;
+  background: rgba(255,215,0,0.05);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 6px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+.time-input:focus { border-color: rgba(255,215,0,0.4); box-shadow: 0 0 12px rgba(255,215,0,0.1); }
+.input-sep { font-family: 'Cinzel', serif; font-size: 1.5rem; color: var(--gold-dim); }
+
+/* ─── RIGHT PANEL ─────────────────────────────── */
+#right-panel {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ─── MUSIC PLAYER ────────────────────────────── */
+.music-card {
+  /* extends .card */
+}
+.music-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.yt-input {
+  flex: 1;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.85rem;
+  padding: 9px 14px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+.yt-input:focus { border-color: rgba(255,215,0,0.4); }
+.yt-input::placeholder { color: var(--text-dim); }
+.btn-sm {
+  background: linear-gradient(135deg, var(--crimson), #3A0000);
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 8px;
+  color: var(--gold);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 9px 16px;
+  cursor: none;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+.btn-sm:hover { box-shadow: var(--glow-crimson); transform: translateY(-1px); }
+
+#yt-frame-wrap {
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  height: 160px;
+  display: none;
+  margin-bottom: 14px;
+}
+#yt-frame-wrap.active { display: block; }
+#yt-frame-wrap iframe { width: 100%; height: 100%; border: none; }
+
+.music-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.music-ctrl-btn {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  display: flex; align-items: center; justify-content: center;
+  cursor: none;
+  transition: all 0.3s;
+  color: var(--text-dim);
+}
+.music-ctrl-btn:hover { color: var(--gold); border-color: rgba(255,215,0,0.3); }
+.music-ctrl-btn svg { width: 16px; height: 16px; }
+.volume-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--vol,70%), rgba(255,215,0,0.15) var(--vol,70%));
+  outline: none;
+  cursor: none;
+}
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--gold);
+  cursor: none;
+}
+
+/* Visualizer */
+.visualizer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 36px;
+  margin-top: 12px;
+}
+.vis-bar {
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--gold), var(--crimson));
+  min-height: 4px;
+  transition: height 0.1s;
+  box-shadow: 0 0 4px rgba(255,215,0,0.3);
+}
+
+/* Presets */
+.preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.preset-btn {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 5px 10px;
+  cursor: none;
+  transition: all 0.3s;
+}
+.preset-btn:hover { color: var(--gold); border-color: rgba(255,215,0,0.3); }
+
+/* ─── STATS ───────────────────────────────────── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-box {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  transition: all 0.3s;
+}
+.stat-box:hover { border-color: rgba(255,215,0,0.25); }
+.stat-val {
+  font-family: 'Cinzel', serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold), var(--gold-light));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 0.6rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* ─── BOTTOM ROW ──────────────────────────────── */
+#bottom-row {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* ─── HEATMAP ─────────────────────────────────── */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.heatmap-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgba(255,215,0,0.05);
+  border: 1px solid rgba(255,215,0,0.08);
+  transition: all 0.3s;
+  cursor: none;
+  position: relative;
+}
+.heatmap-cell[data-v="1"] { background: rgba(139,0,0,0.3); border-color: rgba(139,0,0,0.4); }
+.heatmap-cell[data-v="2"] { background: rgba(139,0,0,0.5); border-color: rgba(196,18,48,0.5); }
+.heatmap-cell[data-v="3"] { background: rgba(255,215,0,0.3); border-color: rgba(255,215,0,0.4); }
+.heatmap-cell[data-v="4"] { background: rgba(255,215,0,0.5); border-color: rgba(255,215,0,0.6); box-shadow: 0 0 6px rgba(255,215,0,0.3); }
+.heatmap-cell:hover { transform: scale(1.3); z-index: 2; }
+
+/* ─── SESSION HISTORY ─────────────────────────── */
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.session-list::-webkit-scrollbar { width: 3px; }
+.session-list::-webkit-scrollbar-track { background: transparent; }
+.session-list::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+.session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+.session-item-mode { color: var(--gold-dim); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.7rem; }
+.session-item-dur { color: var(--gold); font-family: 'Cinzel', serif; font-size: 0.9rem; }
+.session-item-time { color: var(--text-dim); font-size: 0.7rem; }
+
+/* ─── ACHIEVEMENTS ────────────────────────────── */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.achievement {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.3s;
+  cursor: none;
+  opacity: 0.4;
+  position: relative;
+  overflow: hidden;
+}
+.achievement.unlocked {
+  opacity: 1;
+  border-color: rgba(255,215,0,0.4);
+  box-shadow: 0 0 15px rgba(255,215,0,0.1);
+}
+.achievement.unlocked::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,215,0,0.05), transparent);
+}
+.achievement svg { width: 26px; height: 26px; color: var(--gold); }
+.achievement:not(.unlocked) svg { color: var(--text-dim); }
+.achievement-label { font-size: 0.55rem; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; text-align: center; padding: 0 4px; }
+.achievement.unlocked .achievement-label { color: var(--gold-dim); }
+
+/* ─── GOAL TRACKER ────────────────────────────── */
+.goal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.goal-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.goal-input {
+  width: 60px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1.1rem;
+  text-align: center;
+  padding: 4px 6px;
+  outline: none;
+}
+.goal-label { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 1px; }
+.progress-bar-wrap {
+  height: 8px;
+  background: rgba(255,215,0,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--crimson), var(--gold));
+  transition: width 1s ease;
+  position: relative;
+}
+.progress-bar-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 20px;
+  background: rgba(255,255,255,0.3);
+  filter: blur(4px);
+}
+.progress-pct {
+  font-family: 'Cinzel', serif;
+  font-size: 0.9rem;
+  color: var(--gold);
+  text-align: right;
+  margin-top: 6px;
+}
+
+/* ─── STREAK DISPLAY ──────────────────────────── */
+.streak-display {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-top: 14px;
+}
+.streak-num {
+  font-family: 'Cinzel', serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--crimson-bright);
+  line-height: 1;
+  filter: drop-shadow(0 0 8px var(--crimson-bright));
+}
+.streak-info { flex: 1; }
+.streak-title { font-size: 0.65rem; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+.streak-subtitle { font-size: 0.85rem; color: var(--text-primary); font-weight: 600; margin-top: 2px; }
+
+/* ─── WEEKLY BARS ─────────────────────────────── */
+.weekly-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 80px;
+  margin-top: 10px;
+}
+.weekly-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.weekly-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  min-height: 4px;
+  background: linear-gradient(180deg, var(--gold), var(--crimson));
+  transition: height 0.8s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+}
+.weekly-bar::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 30%;
+  background: rgba(255,255,255,0.15);
+  border-radius: 4px 4px 0 0;
+}
+.weekly-day { font-size: 0.55rem; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; }
+
+/* ─── FULLSCREEN MODE ─────────────────────────── */
+#fullscreen-overlay {
+  position: fixed; inset: 0;
+  background: rgba(5,3,0,0.97);
+  z-index: 500;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+#fullscreen-overlay.active { display: flex; }
+.fullscreen-timer {
+  font-family: 'Cinzel', serif;
+  font-size: min(22vw, 20rem);
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold), var(--gold-dim));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 0.9;
+  letter-spacing: -4px;
+  filter: drop-shadow(0 0 40px rgba(255,215,0,0.5));
+  animation: timerGlow 4s ease-in-out infinite;
+}
+@keyframes timerGlow {
+  0%,100% { filter: drop-shadow(0 0 30px rgba(255,215,0,0.4)); }
+  50% { filter: drop-shadow(0 0 80px rgba(255,215,0,0.7)); }
+}
+.fullscreen-mode { font-size: 0.8rem; letter-spacing: 6px; color: var(--text-dim); text-transform: uppercase; }
+.fullscreen-close {
+  position: absolute;
+  top: 24px; right: 24px;
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  display: flex; align-items: center; justify-content: center;
+  cursor: none;
+  color: var(--text-dim);
+  transition: all 0.3s;
+}
+.fullscreen-close:hover { color: var(--gold); border-color: rgba(255,215,0,0.3); }
+.fullscreen-close svg { width: 20px; height: 20px; }
+
+/* ─── SETTINGS MODAL ──────────────────────────── */
+#settings-modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(10px);
+  z-index: 600;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+#settings-modal.active { display: flex; }
+.modal-box {
+  background: linear-gradient(135deg, rgba(26,18,8,0.95), rgba(10,10,10,0.98));
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 32px;
+  width: min(480px, 90vw);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal-title {
+  font-family: 'Cinzel', serif;
+  font-size: 1.2rem;
+  color: var(--gold);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,215,0,0.05);
+}
+.setting-label { font-size: 0.85rem; color: var(--text-primary); font-weight: 500; }
+.setting-sub { font-size: 0.7rem; color: var(--text-dim); margin-top: 2px; }
+.toggle {
+  width: 48px; height: 26px;
+  border-radius: 13px;
+  background: rgba(255,215,0,0.1);
+  border: 1px solid var(--glass-border);
+  position: relative;
+  cursor: none;
+  transition: all 0.3s;
+}
+.toggle.on { background: linear-gradient(90deg, var(--crimson), var(--gold-dim)); border-color: var(--gold-dim); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: all 0.3s;
+}
+.toggle.on::after { left: 24px; background: var(--gold); }
+.modal-input {
+  width: 70px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1rem;
+  text-align: center;
+  padding: 4px 6px;
+  outline: none;
+}
+
+/* ─── RIPPLE ──────────────────────────────────── */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,215,0,0.3);
+  transform: scale(0);
+  animation: rippleAnim 0.6s linear;
+  pointer-events: none;
+}
+@keyframes rippleAnim {
+  to { transform: scale(4); opacity: 0; }
+}
+
+/* ─── NOTIFICATION TOAST ──────────────────────── */
+#toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: linear-gradient(135deg, rgba(26,18,8,0.95), rgba(10,10,10,0.98));
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 14px 24px;
+  font-size: 0.85rem;
+  color: var(--gold);
+  z-index: 9000;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--glow-gold);
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+#toast svg { width: 18px; height: 18px; }
+
+/* ─── PRODUCTIVITY SCORE ──────────────────────── */
+.score-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.score-svg { width: 70px; height: 70px; }
+.score-bg { fill: none; stroke: rgba(255,215,0,0.1); stroke-width: 6; }
+.score-fill { fill: none; stroke: url(#scoreGradient); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+.score-num {
+  font-family: 'Cinzel', serif;
+  font-size: 0.85rem;
+  fill: var(--gold);
+  font-weight: 700;
+  dominant-baseline: middle;
+  text-anchor: middle;
+}
+.score-info { flex: 1; }
+.score-title { font-size: 0.65rem; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; }
+.score-val { font-family: 'Cinzel', serif; font-size: 2rem; color: var(--gold); font-weight: 700; }
+.score-label { font-size: 0.7rem; color: var(--crimson-bright); font-weight: 600; letter-spacing: 1px; }
+
+/* ─── RESPONSIVENESS ──────────────────────────── */
+@media (max-width: 1100px) {
+  main { grid-template-columns: 1fr; grid-template-rows: auto; }
+  #right-panel { grid-column: 1; grid-row: auto; }
+  #bottom-row { grid-column: 1; }
+}
+@media (max-width: 768px) {
+  header { padding: 14px 20px; }
+  nav { display: none; }
+  main { padding: 20px; gap: 16px; }
+  .timer-ring-wrap { width: 260px; height: 260px; }
+  .timer-digits { font-size: 3.5rem; }
+  #bottom-row { grid-template-columns: 1fr; }
+  .achievements-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 480px) {
+  .timer-ring-wrap { width: 220px; height: 220px; }
+  .timer-digits { font-size: 2.8rem; }
+  .mode-tabs { flex-wrap: wrap; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Loading screen -->
+<div id="loading">
+  <svg class="load-hourglass" viewBox="0 0 60 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hgGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FFD700"/>
+        <stop offset="100%" stop-color="#8B0000"/>
+      </linearGradient>
+    </defs>
+    <path d="M5 4H55M5 76H55" stroke="url(#hgGrad)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M10 4C10 4 20 20 30 40C40 60 50 76 50 76H10C10 76 20 60 30 40C40 20 50 4 50 4H10Z" fill="url(#hgGrad)" opacity="0.3"/>
+    <path d="M10 4L50 4L30 40L10 4Z" fill="url(#hgGrad)" opacity="0.7"/>
+    <ellipse cx="30" cy="70" rx="12" ry="4" fill="url(#hgGrad)" opacity="0.9" class="sand-pool">
+      <animate attributeName="ry" values="0;4;4" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="76;73;70" dur="2s" repeatCount="indefinite"/>
+    </ellipse>
+    <line x1="30" y1="40" x2="30" y2="70" stroke="url(#hgGrad)" stroke-width="1.5" opacity="0.5">
+      <animate attributeName="y2" values="40;70;70" dur="2s" repeatCount="indefinite"/>
+    </line>
+  </svg>
+  <div class="load-title">GOLDEN FOCUS</div>
+  <div style="font-size:0.65rem;letter-spacing:5px;color:rgba(245,230,200,0.4);margin-top:6px;font-family:'Rajdhani',sans-serif;">PREMIUM STUDY TIMER</div>
+  <div class="load-bar"><div class="load-fill"></div></div>
+</div>
+
+<!-- Background canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- App -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <svg class="logo-icon" viewBox="0 0 40 52" fill="none">
+        <defs>
+          <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFD700"/>
+            <stop offset="100%" stop-color="#8B0000"/>
+          </linearGradient>
+        </defs>
+        <path d="M2 3H38M2 49H38" stroke="url(#logoGrad)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M6 3C6 3 14 16 20 26C26 36 34 49 34 49H6C6 49 14 36 20 26C26 16 34 3 34 3H6Z" fill="url(#logoGrad)" opacity="0.25"/>
+        <path d="M6 3L34 3L20 26L6 3Z" fill="url(#logoGrad)" opacity="0.8"/>
+        <ellipse cx="20" cy="44" rx="8" ry="3" fill="url(#logoGrad)" opacity="0.9"/>
+      </svg>
+      <div>
+        <div class="logo-text">GOLDEN FOCUS</div>
+        <div class="logo-sub">Premium Study Timer</div>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showSection('timer')">Timer</button>
+      <button class="nav-btn" onclick="showSection('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="showSection('achievements')">Rewards</button>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+      <button class="icon-btn" onclick="toggleSettings()" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main id="main-grid">
+
+    <!-- TIMER SECTION -->
+    <section id="timer-section">
+      <!-- Mode tabs -->
+      <div class="mode-tabs">
+        <button class="mode-tab active" onclick="setMode('pomodoro')">Pomodoro</button>
+        <button class="mode-tab" onclick="setMode('deep')">Deep Focus</button>
+        <button class="mode-tab" onclick="setMode('stopwatch')">Stopwatch</button>
+        <button class="mode-tab" onclick="setMode('custom')">Custom</button>
+        <button class="mode-tab" onclick="setMode('exam')">Exam</button>
+      </div>
+
+      <!-- Custom/Exam inputs -->
+      <div class="custom-inputs" id="custom-inputs" style="display:none;">
+        <div class="custom-input-group">
+          <label>Hours</label>
+          <input type="number" class="time-input" id="inp-h" value="0" min="0" max="23">
+        </div>
+        <span class="input-sep">:</span>
+        <div class="custom-input-group">
+          <label>Minutes</label>
+          <input type="number" class="time-input" id="inp-m" value="25" min="0" max="59">
+        </div>
+        <span class="input-sep">:</span>
+        <div class="custom-input-group">
+          <label>Seconds</label>
+          <input type="number" class="time-input" id="inp-s" value="0" min="0" max="59">
+        </div>
+        <button class="btn-sm" onclick="applyCustom()">Set</button>
+      </div>
+
+      <!-- Timer face -->
+      <div class="timer-face">
+        <div class="timer-ring-wrap">
+          <svg class="timer-svg" viewBox="0 0 320 320">
+            <defs>
+              <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8B0000"/>
+                <stop offset="50%" stop-color="#FFD700"/>
+                <stop offset="100%" stop-color="#8B0000"/>
+              </linearGradient>
+              <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#8B0000"/>
+                <stop offset="100%" stop-color="#FFD700"/>
+              </linearGradient>
+            </defs>
+            <circle class="timer-bg-ring" cx="160" cy="160" r="140"/>
+            <circle class="timer-deco-ring" cx="160" cy="160" r="150"/>
+            <circle class="timer-deco-ring" cx="160" cy="160" r="128" opacity="0.5"/>
+            <circle class="timer-progress-ring" id="progress-ring" cx="160" cy="160" r="140"
+              stroke-dasharray="879.65" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-display">
+            <div class="timer-digits" id="timer-display">25:00</div>
+            <div class="timer-mode-label" id="mode-label">POMODORO</div>
+            <div class="session-dots" id="session-dots">
+              <div class="session-dot active"></div>
+              <div class="session-dot"></div>
+              <div class="session-dot"></div>
+              <div class="session-dot"></div>
+            </div>
+            <div class="timer-session-badge" id="session-badge">SESSION 1</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="timer-controls">
+        <button class="ctrl-btn sm" onclick="resetTimer()" title="Reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button class="ctrl-btn lg" id="play-btn" onclick="toggleTimer()">
+          <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+        </button>
+        <button class="ctrl-btn sm" onclick="skipBreak()" title="Skip / Next" id="skip-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5,4 15,12 5,20"/><line x1="19" y1="5" x2="19" y2="19"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL -->
+    <aside id="right-panel">
+
+      <!-- Music Player -->
+      <div class="card music-card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+          Music Player
+        </div>
+        <div class="music-input-row">
+          <input type="text" class="yt-input" id="yt-url" placeholder="Paste YouTube URL...">
+          <button class="btn-sm" onclick="loadYT()">Load</button>
+        </div>
+        <div id="yt-frame-wrap">
+          <iframe id="yt-frame" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+        <div class="music-controls">
+          <button class="music-ctrl-btn" onclick="ytCmd('playVideo')" title="Play">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+          </button>
+          <button class="music-ctrl-btn" onclick="ytCmd('pauseVideo')" title="Pause">
+            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <input type="range" class="volume-slider" id="vol-slider" min="0" max="100" value="70" oninput="setVolume(this.value)">
+          <button class="music-ctrl-btn" onclick="toggleMute()" title="Mute">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11,5 6,9 2,9 2,15 6,15 11,19 11,5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+          </button>
+        </div>
+        <div class="visualizer" id="visualizer">
+          <!-- bars generated by JS -->
+        </div>
+        <div class="preset-row">
+          <button class="preset-btn" onclick="loadPreset('lofi')">Lo-Fi Study</button>
+          <button class="preset-btn" onclick="loadPreset('jazz')">Jazz Cafe</button>
+          <button class="preset-btn" onclick="loadPreset('nature')">Nature</button>
+          <button class="preset-btn" onclick="loadPreset('classical')">Classical</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/>
+          </svg>
+          Today's Stats
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="stat-sessions">0</div>
+            <div class="stat-label">Sessions</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-hours">0.0</div>
+            <div class="stat-label">Hours</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-streak">0</div>
+            <div class="stat-label">Day Streak</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="stat-score">0</div>
+            <div class="stat-label">Focus Score</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goal Tracker -->
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
+          </svg>
+          Daily Goal
+        </div>
+        <div class="goal-row">
+          <div>
+            <div style="font-size:0.8rem;color:var(--text-primary);font-weight:600;">Focus Hours Target</div>
+            <div style="font-size:0.65rem;color:var(--text-dim);margin-top:2px;">Set your daily goal</div>
+          </div>
+          <div class="goal-input-wrap">
+            <input type="number" class="goal-input" id="goal-input" value="4" min="1" max="16" oninput="updateGoal()">
+            <span style="font-size:0.7rem;color:var(--text-dim);">hrs</span>
+          </div>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="goal-bar" style="width:0%"></div>
+        </div>
+        <div class="progress-pct" id="goal-pct">0%</div>
+      </div>
+
+    </aside>
+
+    <!-- BOTTOM ROW -->
+    <div id="bottom-row">
+      <!-- Heatmap + Weekly -->
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          Focus Heatmap
+        </div>
+        <div class="heatmap-grid" id="heatmap-grid"></div>
+        <div style="margin-top:16px;">
+          <div class="card-title" style="margin-bottom:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;">
+              <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/>
+            </svg>
+            Weekly Progress
+          </div>
+          <div class="weekly-bars" id="weekly-bars"></div>
+        </div>
+      </div>
+
+      <!-- Session History + Streak -->
+      <div class="card">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/>
+          </svg>
+          Session History
+        </div>
+        <div class="session-list" id="session-list">
+          <div style="text-align:center;color:var(--text-dim);font-size:0.8rem;padding:20px 0;">
+            No sessions yet. Start your first focus session!
+          </div>
+        </div>
+        <div class="streak-display">
+          <div class="streak-num" id="streak-num">0</div>
+          <div class="streak-info">
+            <div class="streak-title">Current Streak</div>
+            <div class="streak-subtitle" id="streak-subtitle">Start a session!</div>
+          </div>
+          <svg viewBox="0 0 24 24" fill="var(--crimson-bright)" width="32" height="32" style="filter:drop-shadow(0 0 8px var(--crimson-bright))">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+</div><!-- /app -->
+
+<!-- Fullscreen overlay -->
+<div id="fullscreen-overlay">
+  <button class="fullscreen-close" onclick="toggleFullscreen()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  </button>
+  <div class="fullscreen-mode" id="fs-mode-label">POMODORO</div>
+  <div class="fullscreen-timer" id="fs-timer">25:00</div>
+  <div class="timer-controls">
+    <button class="ctrl-btn sm" onclick="resetTimer()" style="width:54px;height:54px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+    </button>
+    <button class="ctrl-btn lg" onclick="toggleTimer()" style="width:90px;height:90px;">
+      <svg id="fs-play-icon" viewBox="0 0 24 24" fill="currentColor" style="width:36px;height:36px;">
+        <polygon points="5,3 19,12 5,21"/>
+      </svg>
+    </button>
+    <button class="ctrl-btn sm" onclick="skipBreak()" style="width:54px;height:54px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="5,4 15,12 5,20"/><line x1="19" y1="5" x2="19" y2="19"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settings-modal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <span>Settings</span>
+      <button class="icon-btn" onclick="toggleSettings()" style="cursor:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Pomodoro Duration</div>
+        <div class="setting-sub">Work session length</div>
+      </div>
+      <input type="number" class="modal-input" id="set-pomodoro" value="25" min="1" max="120">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Short Break</div>
+        <div class="setting-sub">Break between sessions</div>
+      </div>
+      <input type="number" class="modal-input" id="set-short-break" value="5" min="1" max="30">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Long Break</div>
+        <div class="setting-sub">Break after 4 sessions</div>
+      </div>
+      <input type="number" class="modal-input" id="set-long-break" value="15" min="5" max="60">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Deep Focus Duration</div>
+        <div class="setting-sub">Extended focus block</div>
+      </div>
+      <input type="number" class="modal-input" id="set-deep" value="90" min="30" max="240">
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Sound Notifications</div>
+        <div class="setting-sub">Bell on session end</div>
+      </div>
+      <div class="toggle on" id="toggle-sound" onclick="toggleSetting('sound')"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Auto-start Breaks</div>
+        <div class="setting-sub">Auto start break timer</div>
+      </div>
+      <div class="toggle" id="toggle-autobreak" onclick="toggleSetting('autobreak')"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Particle Effects</div>
+        <div class="setting-sub">Background animations</div>
+      </div>
+      <div class="toggle on" id="toggle-particles" onclick="toggleSetting('particles')"></div>
+    </div>
+    <div style="margin-top:20px;">
+      <button class="btn-sm" style="width:100%;justify-content:center;" onclick="applySettings()">Apply Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">
+  <svg viewBox="0 0 24 24" fill="var(--gold)" width="18" height="18">
+    <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+  </svg>
+  <span id="toast-msg">Session complete!</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════════════════════
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX; mouseY = e.clientY;
+  cursor.style.transform = `translate(${mouseX}px,${mouseY}px) translate(-50%,-50%)`;
+});
+function animateCursor() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  cursorRing.style.transform = `translate(${ringX}px,${ringY}px) translate(-50%,-50%)`;
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// ═══════════════════════════════════════════════════════
+// RIPPLE EFFECT
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    const r = document.createElement('span');
+    r.className = 'ripple';
+    const rect = this.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+    this.style.position = 'relative';
+    this.appendChild(r);
+    r.addEventListener('animationend', () => r.remove());
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// BACKGROUND CANVAS
+// ═══════════════════════════════════════════════════════
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [], streaks = [];
+let settings = { particles: true };
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.vx = (Math.random() - 0.5) * 0.3;
+    this.vy = -Math.random() * 0.5 - 0.1;
+    this.r = Math.random() * 2 + 0.5;
+    this.alpha = Math.random() * 0.6 + 0.1;
+    this.gold = Math.random() > 0.4;
+    this.life = 1;
+    this.decay = Math.random() * 0.002 + 0.001;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.life -= this.decay;
+    if (this.life <= 0 || this.y < -10) this.reset();
+  }
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.alpha * this.life;
+    ctx.fillStyle = this.gold ? `rgba(255,215,0,${this.alpha})` : `rgba(196,18,48,${this.alpha})`;
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = this.gold ? '#FFD700' : '#C41230';
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+class Streak {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height * 0.6;
+    this.len = Math.random() * 120 + 40;
+    this.angle = Math.PI / 3 + (Math.random() - 0.5) * 0.3;
+    this.speed = Math.random() * 1.5 + 0.5;
+    this.alpha = 0;
+    this.maxAlpha = Math.random() * 0.15 + 0.03;
+    this.phase = 0;
+    this.phaseSpeed = Math.random() * 0.01 + 0.005;
+  }
+  update() {
+    this.phase += this.phaseSpeed;
+    this.alpha = this.maxAlpha * Math.sin(this.phase);
+    if (this.phase > Math.PI) this.reset();
+  }
+  draw() {
+    if (this.alpha <= 0) return;
+    const dx = Math.cos(this.angle) * this.len;
+    const dy = Math.sin(this.angle) * this.len;
+    const grad = ctx.createLinearGradient(this.x, this.y, this.x + dx, this.y + dy);
+    grad.addColorStop(0, `rgba(255,215,0,0)`);
+    grad.addColorStop(0.5, `rgba(255,215,0,${this.alpha})`);
+    grad.addColorStop(1, `rgba(255,215,0,0)`);
+    ctx.save();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x + dx, this.y + dy);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+for (let i = 0; i < 120; i++) particles.push(new Particle());
+for (let i = 0; i < 8; i++) streaks.push(new Streak());
+
+// Wave gradient
+let waveT = 0;
+function drawWaves() {
+  waveT += 0.005;
+  const h = canvas.height;
+  const w = canvas.width;
+  // Red gradient at bottom
+  const grad = ctx.createRadialGradient(w/2, h, 0, w/2, h, h * 0.8);
+  grad.addColorStop(0, 'rgba(139,0,0,0.12)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+  // Gold glow at top-center
+  const grad2 = ctx.createRadialGradient(w/2, 0, 0, w/2, 0, h * 0.6);
+  grad2.addColorStop(0, 'rgba(255,215,0,0.04)');
+  grad2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad2;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function renderCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawWaves();
+  if (settings.particles) {
+    particles.forEach(p => { p.update(); p.draw(); });
+    streaks.forEach(s => { s.update(); s.draw(); });
+  }
+  requestAnimationFrame(renderCanvas);
+}
+renderCanvas();
+
+// ═══════════════════════════════════════════════════════
+// LOADING
+// ═══════════════════════════════════════════════════════
+setTimeout(() => {
+  document.getElementById('loading').classList.add('hidden');
+  initHeatmap();
+  initWeekly();
+  initVisualizer();
+}, 2800);
+
+// ═══════════════════════════════════════════════════════
+// TIMER ENGINE
+// ═══════════════════════════════════════════════════════
+const MODES = {
+  pomodoro: { label: 'POMODORO', duration: 25 * 60, breakDuration: 5 * 60, longBreak: 15 * 60 },
+  deep: { label: 'DEEP FOCUS', duration: 90 * 60, breakDuration: 20 * 60 },
+  stopwatch: { label: 'STOPWATCH', duration: null },
+  custom: { label: 'CUSTOM', duration: 25 * 60 },
+  exam: { label: 'EXAM MODE', duration: 60 * 60 }
+};
+
+let currentMode = 'pomodoro';
+let timerInterval = null;
+let isRunning = false;
+let isBreak = false;
+let remainingTime = 25 * 60;
+let totalTime = 25 * 60;
+let sessionCount = 0;
+let completedSessions = 0;
+let stopwatchTime = 0;
+let todaySessions = 0;
+let todaySeconds = 0;
+let streak = 0;
+let sessionHistory = [];
+let userSettings = {
+  pomodoro: 25, shortBreak: 5, longBreak: 15, deep: 90,
+  sound: true, autobreak: false, particles: true
+};
+
+// Load from localStorage
+try {
+  const saved = JSON.parse(localStorage.getItem('gf_data') || '{}');
+  if (saved.todaySessions) todaySessions = saved.todaySessions;
+  if (saved.todaySeconds) todaySeconds = saved.todaySeconds;
+  if (saved.streak) streak = saved.streak;
+  if (saved.sessionHistory) sessionHistory = saved.sessionHistory.slice(-20);
+  if (saved.userSettings) Object.assign(userSettings, saved.userSettings);
+} catch(e) {}
+
+function saveData() {
+  try {
+    localStorage.setItem('gf_data', JSON.stringify({
+      todaySessions, todaySeconds, streak, sessionHistory, userSettings,
+      date: new Date().toDateString()
+    }));
+  } catch(e) {}
+}
+
+function formatTime(s) {
+  if (s < 0) s = 0;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function updateDisplay() {
+  const t = currentMode === 'stopwatch' ? stopwatchTime : remainingTime;
+  const txt = formatTime(t);
+  document.getElementById('timer-display').textContent = txt;
+  document.getElementById('fs-timer').textContent = txt;
+
+  // Progress ring
+  if (currentMode !== 'stopwatch' && totalTime > 0) {
+    const circumference = 879.65;
+    const progress = remainingTime / totalTime;
+    const offset = circumference * (1 - progress);
+    document.getElementById('progress-ring').style.strokeDashoffset = offset;
+  } else {
+    document.getElementById('progress-ring').style.strokeDashoffset = 0;
+  }
+
+  updateStats();
+}
+
+function tick() {
+  if (currentMode === 'stopwatch') {
+    stopwatchTime++;
+    todaySeconds++;
+  } else {
+    remainingTime--;
+    todaySeconds++;
+    if (remainingTime <= 0) {
+      onTimerComplete();
+      return;
+    }
+  }
+  updateDisplay();
+}
+
+function onTimerComplete() {
+  clearInterval(timerInterval);
+  isRunning = false;
+  updatePlayIcon();
+  playBell();
+
+  if (currentMode === 'pomodoro') {
+    completedSessions++;
+    todaySessions++;
+    addSessionHistory(isBreak ? 'Break' : 'Pomodoro', totalTime);
+    updateSessionDots();
+
+    if (isBreak) {
+      isBreak = false;
+      showToast('Break over! Ready to focus?');
+      setTimerDuration(userSettings.pomodoro * 60);
+    } else {
+      isBreak = true;
+      const isLong = completedSessions % 4 === 0;
+      const breakDur = isLong ? userSettings.longBreak * 60 : userSettings.shortBreak * 60;
+      showToast(isLong ? '🎉 Long break time!' : 'Short break – well done!');
+      setTimerDuration(breakDur);
+      if (completedSessions % 4 === 0) streak++;
+    }
+    document.getElementById('session-badge').textContent = `SESSION ${completedSessions + 1}`;
+  } else {
+    todaySessions++;
+    addSessionHistory(MODES[currentMode]?.label || 'Session', totalTime);
+    showToast('Session complete! Great work!');
+    resetTimer();
+  }
+
+  saveData();
+  updateStats();
+  checkAchievements();
+
+  if (userSettings.autobreak && isBreak) {
+    setTimeout(() => startTimer(), 1500);
+  }
+}
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(tick, 1000);
+  isRunning = true;
+  updatePlayIcon();
+}
+
+function pauseTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  isRunning = false;
+  updatePlayIcon();
+}
+
+function toggleTimer() {
+  if (isRunning) pauseTimer();
+  else startTimer();
+}
+
+function resetTimer() {
+  pauseTimer();
+  stopwatchTime = 0;
+  isBreak = false;
+  const dur = MODES[currentMode]?.duration || 25 * 60;
+  setTimerDuration(dur);
+  document.getElementById('session-badge').textContent = `SESSION ${completedSessions + 1}`;
+  updateDisplay();
+}
+
+function setTimerDuration(secs) {
+  remainingTime = secs;
+  totalTime = secs;
+  updateDisplay();
+}
+
+function skipBreak() {
+  if (isBreak) {
+    isBreak = false;
+    setTimerDuration(userSettings.pomodoro * 60);
+    pauseTimer();
+    showToast('Break skipped');
+  } else {
+    onTimerComplete();
+  }
+}
+
+function setMode(mode) {
+  pauseTimer();
+  currentMode = mode;
+  isBreak = false;
+  stopwatchTime = 0;
+
+  document.querySelectorAll('.mode-tab').forEach((t, i) => {
+    t.classList.toggle('active', ['pomodoro','deep','stopwatch','custom','exam'][i] === mode);
+  });
+
+  const modeData = MODES[mode];
+  document.getElementById('mode-label').textContent = modeData?.label || mode.toUpperCase();
+  document.getElementById('fs-mode-label').textContent = modeData?.label || mode.toUpperCase();
+
+  const customInputs = document.getElementById('custom-inputs');
+  customInputs.style.display = (mode === 'custom' || mode === 'exam') ? 'flex' : 'none';
+
+  if (mode !== 'custom' && mode !== 'exam') {
+    const dur = mode === 'stopwatch' ? 0 : (modeData?.duration || 25 * 60);
+    setTimerDuration(dur);
+  }
+
+  // Update progress ring for stopwatch
+  if (mode === 'stopwatch') {
+    document.getElementById('progress-ring').style.strokeDashoffset = 0;
+  }
+
+  updateDisplay();
+}
+
+function applyCustom() {
+  const h = parseInt(document.getElementById('inp-h').value) || 0;
+  const m = parseInt(document.getElementById('inp-m').value) || 0;
+  const s = parseInt(document.getElementById('inp-s').value) || 0;
+  const total = h * 3600 + m * 60 + s;
+  if (total > 0) {
+    setTimerDuration(total);
+    showToast(`Timer set to ${formatTime(total)}`);
+  }
+}
+
+function updatePlayIcon() {
+  const pause = `<rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/>`;
+  const play = `<polygon points="5,3 19,12 5,21" fill="currentColor"/>`;
+  const icon = isRunning ? pause : play;
+  document.getElementById('play-icon').innerHTML = icon;
+  document.getElementById('fs-play-icon').innerHTML = icon;
+}
+
+// ═══════════════════════════════════════════════════════
+// STATS & UI UPDATE
+// ═══════════════════════════════════════════════════════
+function updateStats() {
+  document.getElementById('stat-sessions').textContent = todaySessions;
+  document.getElementById('stat-hours').textContent = (todaySeconds / 3600).toFixed(1);
+  document.getElementById('stat-streak').textContent = streak;
+
+  const score = Math.min(100, Math.round((todaySessions * 12) + (streak * 5)));
+  document.getElementById('stat-score').textContent = score;
+
+  const goalHours = parseFloat(document.getElementById('goal-input').value) || 4;
+  const pct = Math.min(100, Math.round((todaySeconds / 3600) / goalHours * 100));
+  document.getElementById('goal-bar').style.width = pct + '%';
+  document.getElementById('goal-pct').textContent = pct + '% of daily goal';
+
+  document.getElementById('streak-num').textContent = streak;
+  document.getElementById('streak-subtitle').textContent = streak > 0 ? `${streak} day${streak > 1 ? 's' : ''} on fire!` : 'Start a session!';
+}
+
+function updateGoal() { updateStats(); }
+
+function updateSessionDots() {
+  const dots = document.querySelectorAll('.session-dot');
+  dots.forEach((d, i) => {
+    d.className = 'session-dot';
+    if (i < completedSessions % 4) d.classList.add('done');
+    else if (i === completedSessions % 4) d.classList.add('active');
+  });
+}
+
+function addSessionHistory(mode, duration) {
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  sessionHistory.unshift({ mode, duration, time: timeStr });
+  if (sessionHistory.length > 20) sessionHistory.pop();
+  renderSessionHistory();
+}
+
+function renderSessionHistory() {
+  const list = document.getElementById('session-list');
+  if (!sessionHistory.length) {
+    list.innerHTML = '<div style="text-align:center;color:var(--text-dim);font-size:0.8rem;padding:20px 0;">No sessions yet. Start your first focus session!</div>';
+    return;
+  }
+  list.innerHTML = sessionHistory.slice(0, 8).map(s => `
+    <div class="session-item">
+      <div class="session-item-mode">${s.mode}</div>
+      <div class="session-item-dur">${formatTime(s.duration)}</div>
+      <div class="session-item-time">${s.time}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// HEATMAP & WEEKLY
+// ═══════════════════════════════════════════════════════
+function initHeatmap() {
+  const grid = document.getElementById('heatmap-grid');
+  const days = ['M','T','W','T','F','S','S'];
+  // Header row
+  days.forEach(d => {
+    const label = document.createElement('div');
+    label.style.cssText = 'font-size:0.55rem;color:rgba(245,230,200,0.3);text-align:center;font-weight:600;letter-spacing:1px;';
+    label.textContent = d;
+    grid.appendChild(label);
+  });
+  // 5 weeks × 7 days
+  const rand = [0,0,0,1,1,2,2,3,3,4];
+  for (let i = 0; i < 35; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'heatmap-cell';
+    const v = Math.random() < 0.6 ? rand[Math.floor(Math.random() * rand.length)] : 0;
+    if (v > 0) cell.setAttribute('data-v', v);
+    grid.appendChild(cell);
+  }
+}
+
+function initWeekly() {
+  const wrap = document.getElementById('weekly-bars');
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals = [3.5, 4.2, 2.1, 5.0, 3.8, 1.5, 4.5];
+  const max = Math.max(...vals);
+  days.forEach((d, i) => {
+    const bw = document.createElement('div');
+    bw.className = 'weekly-bar-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'weekly-bar';
+    const h = Math.round((vals[i] / max) * 100);
+    bar.style.height = '0%';
+    setTimeout(() => { bar.style.height = h + '%'; }, 300 + i * 80);
+    const label = document.createElement('div');
+    label.className = 'weekly-day';
+    label.textContent = d;
+    bw.appendChild(bar);
+    bw.appendChild(label);
+    wrap.appendChild(bw);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// ACHIEVEMENTS
+// ═══════════════════════════════════════════════════════
+const ACHIEVEMENTS_DEF = [
+  { id: 'first', label: 'First Session', icon: '<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>', unlocked: false },
+  { id: 'five', label: '5 Sessions', icon: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>', unlocked: false },
+  { id: 'streak3', label: '3-Day Streak', icon: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', unlocked: false },
+  { id: 'hour', label: '1 Hour Focus', icon: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>', unlocked: false },
+  { id: 'deep', label: 'Deep Focus', icon: '<path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/><path d="M14 14.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5z"/><path d="M15.5 19H14v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/><path d="M10 9.5C10 8.67 9.33 8 8.5 8h-5C2.67 8 2 8.67 2 9.5S2.67 11 3.5 11h5c.83 0 1.5-.67 1.5-1.5z"/><path d="M8.5 5H10V3.5C10 2.67 9.33 2 8.5 2S7 2.67 7 3.5 7.67 5 8.5 5z"/>', unlocked: false },
+  { id: 'ten', label: '10 Sessions', icon: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>', unlocked: false },
+  { id: 'music', label: 'Music Lover', icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', unlocked: false },
+  { id: 'gold', label: 'Golden Scholar', icon: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>', unlocked: false }
+];
+
+let achievements = JSON.parse(localStorage.getItem('gf_achievements') || 'null') || ACHIEVEMENTS_DEF;
+
+function checkAchievements() {
+  let changed = false;
+  if (todaySessions >= 1 && !achievements.find(a=>a.id==='first')?.unlocked) {
+    unlockAchievement('first'); changed = true;
+  }
+  if (todaySessions >= 5 && !achievements.find(a=>a.id==='five')?.unlocked) {
+    unlockAchievement('five'); changed = true;
+  }
+  if (streak >= 3 && !achievements.find(a=>a.id==='streak3')?.unlocked) {
+    unlockAchievement('streak3'); changed = true;
+  }
+  if (todaySeconds >= 3600 && !achievements.find(a=>a.id==='hour')?.unlocked) {
+    unlockAchievement('hour'); changed = true;
+  }
+  if (todaySessions >= 10 && !achievements.find(a=>a.id==='ten')?.unlocked) {
+    unlockAchievement('ten'); changed = true;
+  }
+  if (changed) localStorage.setItem('gf_achievements', JSON.stringify(achievements));
+}
+
+function unlockAchievement(id) {
+  const a = achievements.find(x => x.id === id);
+  if (a && !a.unlocked) {
+    a.unlocked = true;
+    showToast(`Achievement unlocked: ${a.label}!`);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// MUSIC PLAYER
+// ═══════════════════════════════════════════════════════
+const PRESETS = {
+  lofi: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+  jazz: 'https://www.youtube.com/watch?v=Dx5qFachd3A',
+  nature: 'https://www.youtube.com/watch?v=eKFTSSKCzWA',
+  classical: 'https://www.youtube.com/watch?v=mGQLXRTl3Z0'
+};
+
+function extractYTId(url) {
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
+  return m ? m[1] : null;
+}
+
+function loadYT() {
+  const url = document.getElementById('yt-url').value.trim();
+  const id = extractYTId(url);
+  if (!id) { showToast('Invalid YouTube URL'); return; }
+  setYTFrame(id);
+}
+
+function setYTFrame(id) {
+  const wrap = document.getElementById('yt-frame-wrap');
+  const frame = document.getElementById('yt-frame');
+  frame.src = `https://www.youtube.com/embed/${id}?autoplay=1&controls=1&enablejsapi=1`;
+  wrap.classList.add('active');
+  startVisualizer();
+  achievements.find(a=>a.id==='music') && (achievements.find(a=>a.id==='music').unlocked = true);
+  localStorage.setItem('gf_achievements', JSON.stringify(achievements));
+}
+
+function loadPreset(key) {
+  const url = PRESETS[key];
+  document.getElementById('yt-url').value = url;
+  loadYT();
+}
+
+function ytCmd(cmd) {
+  const f = document.getElementById('yt-frame');
+  try {
+    f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*');
+  } catch(e) {}
+}
+
+let isMuted = false;
+function toggleMute() {
+  isMuted = !isMuted;
+  ytCmd(isMuted ? 'mute' : 'unMute');
+}
+
+function setVolume(v) {
+  document.getElementById('vol-slider').style.setProperty('--vol', v + '%');
+  const f = document.getElementById('yt-frame');
+  try {
+    f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [parseInt(v)] }), '*');
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════
+// VISUALIZER
+// ═══════════════════════════════════════════════════════
+let visInterval = null;
+let visAnimating = false;
+
+function initVisualizer() {
+  const vis = document.getElementById('visualizer');
+  vis.innerHTML = '';
+  for (let i = 0; i < 20; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'vis-bar';
+    bar.style.height = '4px';
+    vis.appendChild(bar);
+  }
+}
+
+function startVisualizer() {
+  if (visAnimating) return;
+  visAnimating = true;
+  animateVisualizer();
+}
+
+function animateVisualizer() {
+  if (!visAnimating) return;
+  const bars = document.querySelectorAll('.vis-bar');
+  bars.forEach(b => {
+    const h = Math.random() * 32 + 4;
+    b.style.height = h + 'px';
+  });
+  setTimeout(animateVisualizer, 120 + Math.random() * 80);
+}
+
+// ═══════════════════════════════════════════════════════
+// SOUND
+// ═══════════════════════════════════════════════════════
+function playBell() {
+  if (!userSettings.sound) return;
+  try {
+    const ctx2 = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
+      setTimeout(() => {
+        const osc = ctx2.createOscillator();
+        const gain = ctx2.createGain();
+        osc.connect(gain);
+        gain.connect(ctx2.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.3, ctx2.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx2.currentTime + 1.2);
+        osc.start();
+        osc.stop(ctx2.currentTime + 1.2);
+      }, i * 300);
+    });
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+let toastTimeout = null;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════════════════
+// FULLSCREEN
+// ═══════════════════════════════════════════════════════
+let isFullscreen = false;
+function toggleFullscreen() {
+  isFullscreen = !isFullscreen;
+  document.getElementById('fullscreen-overlay').classList.toggle('active', isFullscreen);
+}
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════
+function toggleSettings() {
+  document.getElementById('settings-modal').classList.toggle('active');
+}
+
+function toggleSetting(key) {
+  const el = document.getElementById('toggle-' + key.toLowerCase());
+  el.classList.toggle('on');
+  if (key === 'sound') userSettings.sound = el.classList.contains('on');
+  if (key === 'autobreak') userSettings.autobreak = el.classList.contains('on');
+  if (key === 'particles') {
+    userSettings.particles = el.classList.contains('on');
+    settings.particles = userSettings.particles;
+  }
+}
+
+function applySettings() {
+  userSettings.pomodoro = parseInt(document.getElementById('set-pomodoro').value) || 25;
+  userSettings.shortBreak = parseInt(document.getElementById('set-short-break').value) || 5;
+  userSettings.longBreak = parseInt(document.getElementById('set-long-break').value) || 15;
+  userSettings.deep = parseInt(document.getElementById('set-deep').value) || 90;
+
+  MODES.pomodoro.duration = userSettings.pomodoro * 60;
+  MODES.pomodoro.breakDuration = userSettings.shortBreak * 60;
+  MODES.pomodoro.longBreak = userSettings.longBreak * 60;
+  MODES.deep.duration = userSettings.deep * 60;
+
+  if (!isRunning) resetTimer();
+  saveData();
+  toggleSettings();
+  showToast('Settings saved!');
+}
+
+// ═══════════════════════════════════════════════════════
+// SECTION NAVIGATION (placeholder – all on one page)
+// ═══════════════════════════════════════════════════════
+function showSection(s) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  showToast(`${s.charAt(0).toUpperCase() + s.slice(1)} section active`);
+}
+
+// ═══════════════════════════════════════════════════════
+// CARD TILT EFFECT
+// ═══════════════════════════════════════════════════════
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(600px) rotateY(${x * 4}deg) rotateX(${-y * 4}deg) translateZ(4px)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+renderSessionHistory();
+updateDisplay();
+updateStats();
+updateSessionDots();
+initVisualizer();
+
+// Apply saved settings toggles
+if (!userSettings.sound) document.getElementById('toggle-sound').classList.remove('on');
+if (userSettings.autobreak) document.getElementById('toggle-autobreak').classList.add('on');
+if (!userSettings.particles) {
+  document.getElementById('toggle-particles').classList.remove('on');
+  settings.particles = false;
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); toggleTimer(); }
+  if (e.code === 'KeyR') resetTimer();
+  if (e.code === 'KeyF') toggleFullscreen();
+  if (e.code === 'Escape') {
+    if (isFullscreen) toggleFullscreen();
+    if (document.getElementById('settings-modal').classList.contains('active')) toggleSettings();
+  }
+});
+
+// Title update
+setInterval(() => {
+  if (isRunning) {
+    const t = currentMode === 'stopwatch' ? stopwatchTime : remainingTime;
+    document.title = `${formatTime(t)} – Golden Focus`;
+  } else {
+    document.title = 'Golden Focus – Premium Study Timer';
+  }
+}, 1000);
+
+// Page visibility API - pause on hidden
+document.addEventListener('visibilitychange', () => {
+  // Keep timer running in background – just update on return
+});
+</script>
+</body>
+</html>
