@@ -1029,6 +1029,74 @@ main {
 .score-val { font-family: 'Cinzel', serif; font-size: 2rem; color: var(--gold); font-weight: 700; }
 .score-label { font-size: 0.7rem; color: var(--crimson-bright); font-weight: 600; letter-spacing: 1px; }
 
+/* ─── FOOTER ──────────────────────────────────── */
+footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 40px;
+  border-top: 1px solid var(--glass-border);
+  background: linear-gradient(0deg, rgba(10,10,10,0.95) 0%, transparent 100%);
+  backdrop-filter: blur(20px);
+  gap: 12px;
+}
+
+.footer-divider {
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  opacity: 0.5;
+}
+
+.footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--text-dim);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 0.3s ease;
+  cursor: none;
+}
+
+.footer-link:hover {
+  color: var(--gold);
+  border-color: var(--glass-border);
+  background: var(--glass);
+  box-shadow: var(--glow-gold);
+  text-shadow: 0 0 12px rgba(255,215,0,0.3);
+}
+
+.footer-link svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+}
+
+.footer-link:hover svg {
+  transform: rotate(360deg) scale(1.1);
+  filter: drop-shadow(0 0 4px var(--gold));
+}
+
+.footer-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  opacity: 0.6;
+  font-style: italic;
+}
+
 /* ─── RESPONSIVENESS ──────────────────────────── */
 @media (max-width: 1100px) {
   main { grid-template-columns: 1fr; grid-template-rows: auto; }
@@ -1043,6 +1111,8 @@ main {
   .timer-digits { font-size: 3.5rem; }
   #bottom-row { grid-template-columns: 1fr; }
   .achievements-grid { grid-template-columns: repeat(4, 1fr); }
+  footer { padding: 16px 20px; flex-wrap: wrap; gap: 8px; }
+  .footer-divider { display: none; }
 }
 @media (max-width: 480px) {
   .timer-ring-wrap { width: 220px; height: 220px; }
@@ -1313,7 +1383,7 @@ main {
         <div class="progress-bar-wrap">
           <div class="progress-bar-fill" id="goal-bar" style="width:0%"></div>
         </div>
-        <div class="progress-pct" id="goal-pct">0%</div>
+        <div class="progress-pct" id="goal-pct">0% of daily goal</div>
       </div>
 
     </aside>
@@ -1368,6 +1438,20 @@ main {
     </div>
 
   </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-divider"></div>
+    <span class="footer-text">Crafted by</span>
+    <a class="footer-link" href="https://github.com/Paim41" target="_blank" rel="noopener noreferrer">
+      <!-- GitHub icon -->
+      <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.868-.013-1.703-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.607.069-.607 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/>
+      </svg>
+      Paim41
+    </a>
+    <div class="footer-divider"></div>
+  </footer>
 
 </div><!-- /app -->
 
@@ -1595,19 +1679,16 @@ class Streak {
 for (let i = 0; i < 120; i++) particles.push(new Particle());
 for (let i = 0; i < 8; i++) streaks.push(new Streak());
 
-// Wave gradient
 let waveT = 0;
 function drawWaves() {
   waveT += 0.005;
   const h = canvas.height;
   const w = canvas.width;
-  // Red gradient at bottom
   const grad = ctx.createRadialGradient(w/2, h, 0, w/2, h, h * 0.8);
   grad.addColorStop(0, 'rgba(139,0,0,0.12)');
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
-  // Gold glow at top-center
   const grad2 = ctx.createRadialGradient(w/2, 0, 0, w/2, 0, h * 0.6);
   grad2.addColorStop(0, 'rgba(255,215,0,0.04)');
   grad2.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1665,7 +1746,6 @@ let userSettings = {
   sound: true, autobreak: false, particles: true
 };
 
-// Load from localStorage
 try {
   const saved = JSON.parse(localStorage.getItem('gf_data') || '{}');
   if (saved.todaySessions) todaySessions = saved.todaySessions;
@@ -1699,7 +1779,6 @@ function updateDisplay() {
   document.getElementById('timer-display').textContent = txt;
   document.getElementById('fs-timer').textContent = txt;
 
-  // Progress ring
   if (currentMode !== 'stopwatch' && totalTime > 0) {
     const circumference = 879.65;
     const progress = remainingTime / totalTime;
@@ -1836,7 +1915,6 @@ function setMode(mode) {
     setTimerDuration(dur);
   }
 
-  // Update progress ring for stopwatch
   if (mode === 'stopwatch') {
     document.getElementById('progress-ring').style.strokeDashoffset = 0;
   }
@@ -1923,14 +2001,12 @@ function renderSessionHistory() {
 function initHeatmap() {
   const grid = document.getElementById('heatmap-grid');
   const days = ['M','T','W','T','F','S','S'];
-  // Header row
   days.forEach(d => {
     const label = document.createElement('div');
     label.style.cssText = 'font-size:0.55rem;color:rgba(245,230,200,0.3);text-align:center;font-weight:600;letter-spacing:1px;';
     label.textContent = d;
     grid.appendChild(label);
   });
-  // 5 weeks × 7 days
   const rand = [0,0,0,1,1,2,2,3,3,4];
   for (let i = 0; i < 35; i++) {
     const cell = document.createElement('div');
@@ -1971,8 +2047,8 @@ const ACHIEVEMENTS_DEF = [
   { id: 'five', label: '5 Sessions', icon: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>', unlocked: false },
   { id: 'streak3', label: '3-Day Streak', icon: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>', unlocked: false },
   { id: 'hour', label: '1 Hour Focus', icon: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>', unlocked: false },
-  { id: 'deep', label: 'Deep Focus', icon: '<path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/><path d="M14 14.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5z"/><path d="M15.5 19H14v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/><path d="M10 9.5C10 8.67 9.33 8 8.5 8h-5C2.67 8 2 8.67 2 9.5S2.67 11 3.5 11h5c.83 0 1.5-.67 1.5-1.5z"/><path d="M8.5 5H10V3.5C10 2.67 9.33 2 8.5 2S7 2.67 7 3.5 7.67 5 8.5 5z"/>', unlocked: false },
-  { id: 'ten', label: '10 Sessions', icon: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>', unlocked: false },
+  { id: 'deep', label: 'Deep Focus', icon: '<path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/>', unlocked: false },
+  { id: 'ten', label: '10 Sessions', icon: '<path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>', unlocked: false },
   { id: 'music', label: 'Music Lover', icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>', unlocked: false },
   { id: 'gold', label: 'Golden Scholar', icon: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>', unlocked: false }
 ];
@@ -1981,21 +2057,11 @@ let achievements = JSON.parse(localStorage.getItem('gf_achievements') || 'null')
 
 function checkAchievements() {
   let changed = false;
-  if (todaySessions >= 1 && !achievements.find(a=>a.id==='first')?.unlocked) {
-    unlockAchievement('first'); changed = true;
-  }
-  if (todaySessions >= 5 && !achievements.find(a=>a.id==='five')?.unlocked) {
-    unlockAchievement('five'); changed = true;
-  }
-  if (streak >= 3 && !achievements.find(a=>a.id==='streak3')?.unlocked) {
-    unlockAchievement('streak3'); changed = true;
-  }
-  if (todaySeconds >= 3600 && !achievements.find(a=>a.id==='hour')?.unlocked) {
-    unlockAchievement('hour'); changed = true;
-  }
-  if (todaySessions >= 10 && !achievements.find(a=>a.id==='ten')?.unlocked) {
-    unlockAchievement('ten'); changed = true;
-  }
+  if (todaySessions >= 1 && !achievements.find(a=>a.id==='first')?.unlocked) { unlockAchievement('first'); changed = true; }
+  if (todaySessions >= 5 && !achievements.find(a=>a.id==='five')?.unlocked) { unlockAchievement('five'); changed = true; }
+  if (streak >= 3 && !achievements.find(a=>a.id==='streak3')?.unlocked) { unlockAchievement('streak3'); changed = true; }
+  if (todaySeconds >= 3600 && !achievements.find(a=>a.id==='hour')?.unlocked) { unlockAchievement('hour'); changed = true; }
+  if (todaySessions >= 10 && !achievements.find(a=>a.id==='ten')?.unlocked) { unlockAchievement('ten'); changed = true; }
   if (changed) localStorage.setItem('gf_achievements', JSON.stringify(achievements));
 }
 
@@ -2035,8 +2101,8 @@ function setYTFrame(id) {
   frame.src = `https://www.youtube.com/embed/${id}?autoplay=1&controls=1&enablejsapi=1`;
   wrap.classList.add('active');
   startVisualizer();
-  achievements.find(a=>a.id==='music') && (achievements.find(a=>a.id==='music').unlocked = true);
-  localStorage.setItem('gf_achievements', JSON.stringify(achievements));
+  const musicAch = achievements.find(a=>a.id==='music');
+  if (musicAch) { musicAch.unlocked = true; localStorage.setItem('gf_achievements', JSON.stringify(achievements)); }
 }
 
 function loadPreset(key) {
@@ -2069,7 +2135,6 @@ function setVolume(v) {
 // ═══════════════════════════════════════════════════════
 // VISUALIZER
 // ═══════════════════════════════════════════════════════
-let visInterval = null;
 let visAnimating = false;
 
 function initVisualizer() {
@@ -2181,7 +2246,7 @@ function applySettings() {
 }
 
 // ═══════════════════════════════════════════════════════
-// SECTION NAVIGATION (placeholder – all on one page)
+// SECTION NAVIGATION
 // ═══════════════════════════════════════════════════════
 function showSection(s) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -2205,6 +2270,20 @@ document.querySelectorAll('.card').forEach(card => {
 });
 
 // ═══════════════════════════════════════════════════════
+// FOOTER LINK – restore default cursor on hover
+// ═══════════════════════════════════════════════════════
+document.querySelector('.footer-link').addEventListener('mouseenter', () => {
+  cursor.style.width = '20px';
+  cursor.style.height = '20px';
+  cursor.style.background = 'var(--gold)';
+});
+document.querySelector('.footer-link').addEventListener('mouseleave', () => {
+  cursor.style.width = '';
+  cursor.style.height = '';
+  cursor.style.background = '';
+});
+
+// ═══════════════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════════════
 renderSessionHistory();
@@ -2213,7 +2292,6 @@ updateStats();
 updateSessionDots();
 initVisualizer();
 
-// Apply saved settings toggles
 if (!userSettings.sound) document.getElementById('toggle-sound').classList.remove('on');
 if (userSettings.autobreak) document.getElementById('toggle-autobreak').classList.add('on');
 if (!userSettings.particles) {
@@ -2242,11 +2320,6 @@ setInterval(() => {
     document.title = 'Golden Focus – Premium Study Timer';
   }
 }, 1000);
-
-// Page visibility API - pause on hidden
-document.addEventListener('visibilitychange', () => {
-  // Keep timer running in background – just update on return
-});
 </script>
 </body>
 </html>
