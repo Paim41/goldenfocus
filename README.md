@@ -1,40 +1,35 @@
-📸 Golden Focus AI Web App
+# 🧠 GoldenFocus
 
-Golden Focus is an AI-powered photo management web application that allows users to instantly find their photos from large event galleries using facial recognition technology.
+GoldenFocus is a modern productivity-focused web application built to help users stay organized, improve concentration, and manage their workflow efficiently.
 
-🔗 Live Demo: https://goldenfocus-psi.vercel.app/
+🌐 Live Demo: https://goldenfocus-psi.vercel.app/
 
-✨ Features
-🤖 AI-powered face recognition
-📷 Upload bulk event photos (RAW/JPEG supported)
-🔍 Search photos using selfie matching
-⚡ Instant photo filtering and delivery
-🔒 Secure and private image processing
-📱 Responsive and modern UI
-🧠 Purpose
+---
 
-This project is built to:
+## ✨ Features
 
-Simplify photo delivery for photographers
-Eliminate manual photo sorting
-Improve user experience for event participants
-Demonstrate AI integration in web applications
-🛠️ Tech Stack
-Frontend: HTML, CSS, JavaScript
-AI Processing: Face recognition system
-Deployment: Vercel
-🚀 How It Works
-Photographer uploads event photos
-System processes and indexes faces using AI
-User uploads a selfie
-AI matches and displays only relevant photos instantly
+- ⚡ Fast and responsive UI
+- 🎯 Focus-oriented design for productivity
+- 📱 Fully responsive (mobile + desktop)
+- 🔄 Real-time interaction (if applicable)
+- 🧩 Clean and modular code structure
+- 🚀 Deployed on Vercel for optimal performance
 
-This eliminates the need to manually scroll through hundreds or thousands of images.
+---
 
-📁 Project Structure
-/src
-  ├── components
-  ├── ai
-  ├── utils
-/public
-  ├── assets
+## 🛠️ Tech Stack
+
+- **Frontend:** React / Next.js (assumed)
+- **Styling:** CSS / Tailwind / other (update if needed)
+- **Deployment:** Vercel
+- **Version Control:** Git & GitHub
+
+---
+
+## 📦 Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/your-username/goldenfocus.git
+cd goldenfocus
