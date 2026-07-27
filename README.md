@@ -5,8 +5,8 @@
 
 Pick a mode, hit start, and let GoldenFocus track your sessions, streaks, and focus score, all from a single self-contained HTML page with no install and no account required.
 
-[![Live Demo](https://img.shields.io/badge/OPEN%20TIMER-Live%20Demo-62FF8E?style=for-the-badge&logo=vercel&logoColor=0C1117)](https://goldenfocus-psi.vercel.app/)
-[![Single File](https://img.shields.io/badge/Single--File-HTML%20App-163F14?style=for-the-badge)](https://goldenfocus-psi.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/OPEN%20TIMER-Live%20Demo-F7B900?style=for-the-badge&logo=vercel&logoColor=0C1117)](https://goldenfocus-psi.vercel.app/)
+[![Single File](https://img.shields.io/badge/Single--File-HTML%20App-F7D56F?style=for-the-badge)](https://goldenfocus-psi.vercel.app/)
 [![No Backend](https://img.shields.io/badge/No%20Backend-Local%20Storage-070D0C?style=for-the-badge)](https://goldenfocus-psi.vercel.app/)
 [![Type](https://img.shields.io/badge/Type-Study%20Timer-0C1117?style=for-the-badge)](https://goldenfocus-psi.vercel.app/)
 
